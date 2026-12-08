@@ -441,7 +441,14 @@
     const due = leads.filter((l) => l.sledeci_poziv && l.sledeci_poziv <= today && !ZAVRSNI.includes(l.status))
       .sort((a, b) => a.sledeci_poziv.localeCompare(b.sledeci_poziv));
     $("nDue").textContent = due.length;
-    $("dueList").innerHTML = due.map((l) => miniRow(l, l.sledeci_poziv < today ? `<span class="pill st-7">kasni od ${fmtDan(l.sledeci_poziv)}</span>` : `<span class="pill st-${stIdx(l.status)}">${esc(l.status)}</span>`, "poziv")).join("")
+    const zasto = (l) => {
+      const posl = (l.napomena || "").trim().split("\n").filter(Boolean).pop() || "";
+      return `<span class="pill st-${stIdx(l.status)}">${esc(l.status)}</span>`
+        + (l.poslednji_poziv ? ` <span class="muted">zvan ${fmtDan(l.poslednji_poziv)}</span>` : "")
+        + (l.sledeci_poziv < today ? ` <span class="pill st-7">kasni od ${fmtDan(l.sledeci_poziv)}</span>` : "")
+        + (posl ? `<div class="muted" style="margin-top:4px;color:var(--t);opacity:.85">${esc(posl.length > 120 ? posl.slice(0, 120) + "…" : posl)}</div>` : "");
+    };
+    $("dueList").innerHTML = due.map((l) => miniRow(l, zasto(l), "poziv")).join("")
       || `<div class="empty">Nema zakazanih poziva za danas. Kad staviš „Nije se javio“, „Vlasnik nije tu“ ili „Pozvati ponovo“, firma se ovde vraća.</div>`;
 
     if (isAdmin()) {
