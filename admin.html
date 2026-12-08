@@ -507,7 +507,7 @@
   function fillFilters() {
     const keep = (id) => $(id).value;
     const vs = keep("fStatus"), vd = keep("fDel"), vg = keep("fGrad");
-    $("fStatus").innerHTML = `<option value="">Svi statusi</option><option value="_akt">Aktivni (bez završenih)</option><option value="_due">Za ponovni poziv</option>` + STATUSI.map((s) => `<option>${s}</option>`).join("");
+    $("fStatus").innerHTML = `<option value="">Svi statusi (bez nezainteresovanih)</option><option value="_sve">Svi, i nezainteresovani</option><option value="_akt">Aktivni (bez završenih)</option><option value="_due">Za ponovni poziv</option>` + STATUSI.map((s) => `<option>${s}</option>`).join("");
     const uniq = (k) => [...new Set(leads.map((l) => l[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "sr"));
     $("fDel").innerHTML = `<option value="">Sve delatnosti</option>` + uniq("delatnost").map((d) => `<option>${esc(d)}</option>`).join("");
     $("fGrad").innerHTML = `<option value="">Svi gradovi</option>` + uniq("grad").map((d) => `<option>${esc(d)}</option>`).join("");
@@ -535,6 +535,7 @@
   function filtered() {
     const q = $("fq").value.trim().toLowerCase(), st = $("fStatus").value, vl = $("fVl").value, d = $("fDel").value, g = $("fGrad").value, today = dan();
     return leads.filter((l) => {
+      if (!st && l.status === "Nije zainteresovan") return false;
       if (st === "_akt" && ZAVRSNI.includes(l.status)) return false;
       if (st === "_due" && !(l.sledeci_poziv && l.sledeci_poziv <= today && !ZAVRSNI.includes(l.status))) return false;
       if (st && !st.startsWith("_") && l.status !== st) return false;
@@ -547,7 +548,8 @@
   }
   function renderPozivi() {
     const list = sortiraj(filtered());
-    $("count").textContent = `${list.length} od ${leads.length} firmi`;
+    const skriveno = $("fStatus").value ? 0 : leads.filter((l) => l.status === "Nije zainteresovan").length;
+    $("count").textContent = `${list.length} od ${leads.length} firmi` + (skriveno ? ` · ${skriveno} nezainteresovanih sklonjeno` : "");
     $("leadList").innerHTML = list.map((l, i) => `<div class="lead">
       <div class="rn">${i + 1}</div>
       <div><div class="name" data-open="${l.id}">${esc(l.firma)}</div>
@@ -569,7 +571,7 @@
     if (error) { toast("Nije sačuvano: " + error.message); return; }
     Object.assign(l, patch, { updated_at: new Date().toISOString() });
     await sb.from("aktivnosti").insert({ lead_id: l.id, tip: "poziv", status, interesovanje: l.interesovanje });
-    toast(patch.sledeci_poziv ? `Sačuvano · ponovo zovi ${fmtDan(patch.sledeci_poziv)}` : "Sačuvano");
+    toast(status === "Nije zainteresovan" ? "Sačuvano · firma je sklonjena sa liste (vidi je filter „Svi, i nezainteresovani“)" : patch.sledeci_poziv ? `Sačuvano · ponovo zovi ${fmtDan(patch.sledeci_poziv)}` : "Sačuvano");
     rerender(); if (openId === l.id && status === "Nije zainteresovan" && !document.querySelector('#pForm [name="razlog_odbijanja"]')) renderPanel();
   }
   async function setInt(id, v) {
