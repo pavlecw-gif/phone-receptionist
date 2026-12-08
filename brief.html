@@ -148,11 +148,11 @@
   const $ = (id) => document.getElementById(id);
   const token = (new URLSearchParams(location.search).get("b") || "").trim();
   const PRIMER = (new URLSearchParams(location.search).get("primer") || "").trim().toLowerCase();
+  // Probni prikaz: samo delatnost, naziv i adresa ostaju prazni
   const PRIMER_FIRME = {
-    auto: { firma: "Auto servis Primer", delatnost: "Auto servis", adresa: "Bulevar Nemanjića 1, Niš" },
-    zubar: { firma: "Stomatološka ordinacija Primer", delatnost: "Stomatološka ordinacija", adresa: "Obrenovićeva 1, Niš" },
-    salon: { firma: "Frizerski salon Primer", delatnost: "Frizerski salon", adresa: "Vožda Karađorđa 1, Niš" },
-    zdravlje: { firma: "Poliklinika Primer", delatnost: "Zdravstvo - poliklinika", adresa: "Cara Dušana 1, Niš" },
+    auto: "Auto servis", zubar: "Stomatološka ordinacija", zdravlje: "Poliklinika", salon: "Frizerski salon",
+    vet: "Veterinarska ambulanta", advokat: "Advokatska kancelarija", nekretnine: "Agencija za nekretnine",
+    skola: "Auto škola", opste: "",
   };
 
   const PRIMERI = {
@@ -222,7 +222,7 @@
   function vrsta(d) {
     d = (d || "").toLowerCase();
     if (/škol|skol/.test(d)) return "skola";
-    if (/stomatolog|zub|dent/.test(d)) return "zubar";
+    if (/stomatol|zub|dent/.test(d)) return "zubar";
     if (/veterin/.test(d)) return "vet";
     if (/zdravstv|poliklin|laborator|ordinac|optik|očn|ocn|ginek|fizikal|medic/.test(d)) return "zdravlje";
     if (/frizer|kozmet|salon|makeup|šmink|nokt/.test(d)) return "salon";
@@ -285,7 +285,7 @@
   async function init() {
     let info;
     if (PRIMER) {
-      info = PRIMER_FIRME[PRIMER] || PRIMER_FIRME.auto;
+      info = { firma: "", adresa: "", delatnost: PRIMER_FIRME[PRIMER] ?? "" };
     } else {
       if (!/^[0-9a-f-]{36}$/i.test(token)) { $("loading").hidden = true; $("bad").hidden = false; return; }
       try { const r = await rpc("brief_info", { p_token: token }); info = r && r[0]; } catch (e) { info = null; }
@@ -294,8 +294,9 @@
     if (!info) { $("bad").hidden = false; return; }
     P = PRIMERI[vrsta(info.delatnost)];
     const ime = (info.firma || "").replace(/\s*\(.*?\)\s*/g, " ").trim();
-    document.title = "Kratki upitnik – " + ime;
-    $("title").textContent = "Kratki upitnik za " + ime;
+    document.title = ime ? "Kratki upitnik – " + ime : "Kratki upitnik";
+    $("title").textContent = ime ? "Kratki upitnik za " + ime : "Kratki upitnik";
+    $("naziv").placeholder = "Naziv vaše firme";
     $("naziv").value = ime;
     $("opis").placeholder = P.opis;
     $("adresa").value = info.adresa || (info.grad || "");
